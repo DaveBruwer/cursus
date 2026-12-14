@@ -554,6 +554,45 @@ html, body {
   gap: 3px;
 }
 
+.cell-row-drag {
+  cursor: grab;
+}
+
+.row-drag-grip {
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 10px;
+  line-height: 1;
+  color: var(--charcoal-400);
+  opacity: 0;
+  letter-spacing: -1px;
+  pointer-events: none;
+  transition: opacity 0.1s;
+}
+
+.task-table tbody tr:hover .row-drag-grip {
+  opacity: 1;
+}
+
+body.is-reordering-rows {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+.task-table tbody tr.row-dragging {
+  opacity: 0.45;
+}
+
+.task-table tbody tr.row-drop-before td {
+  box-shadow: inset 0 2.5px 0 var(--charcoal-950);
+}
+
+.task-table tbody tr.row-drop-after td {
+  box-shadow: inset 0 -2.5px 0 var(--charcoal-950);
+}
+
 .collapse-btn {
   border: none;
   background: transparent;

@@ -470,3 +470,64 @@ export function moveTaskBlock(tasks, taskId, direction) {
     return [...rest.slice(0, insertPos), ...block, ...rest.slice(insertPos)];
   }
 }
+
+/**
+ * Reorder a task (and its subtree if parent) before or after `targetTaskId`,
+ * adjusting indentation levels safely to keep a valid WBS hierarchy.
+ */
+export function reorderTaskBlock(tasks, sourceTaskId, targetTaskId, position = 'before') {
+  if (!sourceTaskId || !targetTaskId || sourceTaskId === targetTaskId) return tasks;
+  const srcIdx = tasks.findIndex((t) => t.id === sourceTaskId);
+  const tgtIdx = tasks.findIndex((t) => t.id === targetTaskId);
+  if (srcIdx === -1 || tgtIdx === -1) return tasks;
+
+  const srcEnd = srcIdx + getDescendantIndices(tasks, srcIdx).length;
+  if (tgtIdx >= srcIdx && tgtIdx <= srcEnd) {
+    return tasks; // Cannot drop a parent into its own subtree
+  }
+
+  const block = tasks.slice(srcIdx, srcEnd + 1).map((t) => ({ ...t }));
+  const remaining = [...tasks.slice(0, srcIdx), ...tasks.slice(srcEnd + 1)];
+  const remTgtIdx = remaining.findIndex((t) => t.id === targetTaskId);
+  if (remTgtIdx === -1) return tasks;
+
+  const tgtTask = remaining[remTgtIdx];
+  const tgtIsParent = isParentTask(remaining, remTgtIdx);
+
+  let insertIdx;
+  let newRootLevel;
+
+  if (position === 'before') {
+    insertIdx = remTgtIdx;
+    if (insertIdx === 0) {
+      newRootLevel = 0;
+    } else {
+      const prev = remaining[insertIdx - 1];
+      const maxValid = prev.type === 'task' ? prev.level + 1 : prev.level;
+      if (block[0].level < tgtTask.level) {
+        newRootLevel = Math.min(tgtTask.level, maxValid);
+      } else {
+        newRootLevel = Math.min(block[0].level, maxValid);
+      }
+    }
+  } else if (tgtIsParent && !tgtTask.collapsed) {
+    insertIdx = remTgtIdx + 1;
+    newRootLevel = tgtTask.level + 1;
+  } else {
+    const tgtDesc = tgtIsParent ? getDescendantIndices(remaining, remTgtIdx) : [];
+    insertIdx = remTgtIdx + 1 + tgtDesc.length;
+    const prev = remaining[insertIdx - 1];
+    const next = remaining[insertIdx];
+    const maxValid = prev.type === 'task' ? prev.level + 1 : prev.level;
+    const minValid = next ? Math.min(prev.level, next.level) : 0;
+    const desired = tgtIsParent ? Math.min(block[0].level, tgtTask.level) : block[0].level;
+    newRootLevel = Math.max(minValid, Math.min(desired, maxValid));
+  }
+
+  const levelDelta = newRootLevel - block[0].level;
+  for (const t of block) {
+    t.level = Math.max(0, t.level + levelDelta);
+  }
+
+  return [...remaining.slice(0, insertIdx), ...block, ...remaining.slice(insertIdx)];
+}

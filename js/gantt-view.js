@@ -21,8 +21,9 @@ const ZOOM_SCALES = [3, 6, 11, 18, 28]; // px per day
 const ROW_H = 32;
 
 export class GanttTimelineView {
-  constructor(store) {
+  constructor(store, { onContextMenu = null } = {}) {
     this.store = store;
+    this.onContextMenu = onContextMenu;
     this.scrollEl = document.getElementById('gantt-scroll');
     this.canvasEl = document.getElementById('gantt-canvas');
     this.headerEl = document.getElementById('gantt-header');
@@ -300,6 +301,13 @@ export class GanttTimelineView {
       rowEl.addEventListener('mouseenter', () => this.store.setHoveredTask(task.id));
       rowEl.addEventListener('mouseleave', () => this.store.setHoveredTask(null));
       rowEl.addEventListener('click', () => this.store.setSelection([task.id], task.id));
+      rowEl.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        if (!this.store.selectedIds.has(task.id)) {
+          this.store.setSelection([task.id], task.id);
+        }
+        this.onContextMenu?.(e.clientX, e.clientY, task.id);
+      });
 
       if (isParent) {
         const left = this.isoToX(task.start);

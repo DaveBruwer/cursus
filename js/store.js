@@ -7,6 +7,7 @@ import {
   moveTaskBlock,
   outdentSelectedTasks,
   recalculateSchedule,
+  reorderTaskBlock,
   wouldCreateCycle,
 } from './scheduler.js';
 import { DEFAULT_BAR_COLOR } from './palette.js';
@@ -438,6 +439,24 @@ export class ProjectStore {
     this.commitMutation((draft) => {
       draft.tasks = moveTaskBlock(draft.tasks, id, direction);
     });
+  }
+
+  reorderTask(sourceTaskId, targetTaskId, position = 'before') {
+    if (!sourceTaskId || !targetTaskId || sourceTaskId === targetTaskId) return false;
+    const res = this.commitMutation((draft) => {
+      const reordered = reorderTaskBlock(draft.tasks, sourceTaskId, targetTaskId, position);
+      const unchanged =
+        reordered.length === draft.tasks.length &&
+        reordered.every((t, i) => t.id === draft.tasks[i].id && t.level === draft.tasks[i].level);
+      if (unchanged) return false;
+      draft.tasks = reordered;
+    });
+    if (res.changed) {
+      this.setSelection([sourceTaskId], sourceTaskId);
+      this.activeCell = { taskId: sourceTaskId, colId: this.activeCell.colId || 'name' };
+      this.notify('active-cell');
+    }
+    return res.changed;
   }
 
   toggleCollapse(taskId) {

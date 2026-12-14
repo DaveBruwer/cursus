@@ -11,7 +11,9 @@ class CursusApp {
     this.storage = new FileStorageManager((status) => this.updateSaveIndicator(status));
     this.store = new ProjectStore(this.storage);
     this.tableView = new TaskTableView(this.store);
-    this.ganttView = new GanttTimelineView(this.store);
+    this.ganttView = new GanttTimelineView(this.store, {
+      onContextMenu: (x, y, taskId) => this.tableView.openContextMenu(x, y, taskId),
+    });
     this.resourceView = new ResourcePlanView(this.store);
     this.holidaysView = new HolidaysView(this.store);
     this.activeView = 'plan';

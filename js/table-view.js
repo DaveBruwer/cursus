@@ -255,15 +255,24 @@ export class TaskTableView {
 
   renderDisplayCell(td, task, rowNum, col, isParent, idToNum) {
     if (col.id === 'no') {
-      td.classList.add('cell-num');
+      td.classList.add('cell-num', 'cell-row-drag');
+      td.title = 'Drag up or down to reorder task';
       const wrap = document.createElement('div');
       wrap.className = 'no-cell-inner';
+
+      const grip = document.createElement('span');
+      grip.className = 'row-drag-grip';
+      grip.textContent = '⋮⋮';
+      grip.setAttribute('aria-hidden', 'true');
+      wrap.appendChild(grip);
+
       if (isParent) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'collapse-btn';
         btn.textContent = task.collapsed ? '▸' : '▾';
         btn.title = task.collapsed ? 'Expand phase' : 'Collapse phase';
+        btn.addEventListener('mousedown', (e) => e.stopPropagation());
         btn.onclick = (e) => {
           e.stopPropagation();
           this.store.toggleCollapse(task.id);
@@ -274,6 +283,8 @@ export class TaskTableView {
       numSpan.textContent = String(rowNum);
       wrap.appendChild(numSpan);
       td.appendChild(wrap);
+
+      td.addEventListener('mousedown', (e) => this.startRowDrag(e, task));
       return;
     }
 
@@ -995,5 +1006,89 @@ export class TaskTableView {
     }
     const names = [...new Set(this.store.state.tasks.map((t) => t.assigned).filter(Boolean))].sort();
     dl.innerHTML = names.map((n) => `<option value="${n.replace(/"/g, '&quot;')}"></option>`).join('');
+  }
+
+  startRowDrag(e, sourceTask) {
+    if (e.button !== 0) return;
+    if (e.target instanceof HTMLElement && e.target.closest('.collapse-btn')) return;
+
+    const startY = e.clientY;
+    const scrollContainer = this.tbody.closest('.table-scroll');
+    const tooltipEl = document.getElementById('gantt-drag-tooltip');
+    let dragging = false;
+    let dropTargetId = null;
+    let dropPosition = 'before';
+
+    const clearDropIndicators = () => {
+      this.tbody.querySelectorAll('tr').forEach((tr) => {
+        tr.classList.remove('row-dragging', 'row-drop-before', 'row-drop-after');
+      });
+    };
+
+    const onMove = (ev) => {
+      if (!dragging && Math.abs(ev.clientY - startY) < 5) return;
+      if (!dragging) {
+        dragging = true;
+        document.body.classList.add('is-reordering-rows');
+        const srcRow = this.tbody.querySelector(`tr[data-task-id="${sourceTask.id}"]`);
+        srcRow?.classList.add('row-dragging');
+      }
+
+      // Auto-scroll near top/bottom of table viewport
+      if (scrollContainer) {
+        const rect = scrollContainer.getBoundingClientRect();
+        if (ev.clientY < rect.top + 60) scrollContainer.scrollTop -= 8;
+        else if (ev.clientY > rect.bottom - 28) scrollContainer.scrollTop += 8;
+      }
+
+      clearDropIndicators();
+      const srcRow = this.tbody.querySelector(`tr[data-task-id="${sourceTask.id}"]`);
+      srcRow?.classList.add('row-dragging');
+
+      const rows = [...this.tbody.querySelectorAll('tr')];
+      let matched = null;
+      for (const tr of rows) {
+        const r = tr.getBoundingClientRect();
+        if (ev.clientY >= r.top && ev.clientY <= r.bottom) {
+          matched = { tr, rect: r };
+          break;
+        }
+      }
+      if (!matched && rows.length > 0) {
+        const firstRect = rows[0].getBoundingClientRect();
+        const lastRect = rows[rows.length - 1].getBoundingClientRect();
+        if (ev.clientY < firstRect.top) matched = { tr: rows[0], rect: firstRect };
+        else if (ev.clientY > lastRect.bottom) matched = { tr: rows[rows.length - 1], rect: lastRect };
+      }
+
+      if (matched) {
+        dropTargetId = matched.tr.dataset.taskId;
+        dropPosition = ev.clientY < matched.rect.top + matched.rect.height / 2 ? 'before' : 'after';
+        if (dropTargetId !== sourceTask.id) {
+          matched.tr.classList.add(dropPosition === 'before' ? 'row-drop-before' : 'row-drop-after');
+        }
+      }
+
+      if (tooltipEl) {
+        tooltipEl.textContent = `Move "${sourceTask.name}"`;
+        tooltipEl.classList.remove('hidden');
+        tooltipEl.style.left = `${ev.clientX + 14}px`;
+        tooltipEl.style.top = `${ev.clientY - 12}px`;
+      }
+    };
+
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      document.body.classList.remove('is-reordering-rows');
+      clearDropIndicators();
+      tooltipEl?.classList.add('hidden');
+
+      if (!dragging || !dropTargetId || dropTargetId === sourceTask.id) return;
+      this.store.reorderTask(sourceTask.id, dropTargetId, dropPosition);
+    };
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
   }
 }

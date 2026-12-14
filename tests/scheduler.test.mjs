@@ -5,6 +5,7 @@ import {
   moveTaskBlock,
   parsePredecessorsInput,
   recalculateSchedule,
+  reorderTaskBlock,
   wouldCreateCycle,
 } from '../js/scheduler.js';
 
@@ -95,4 +96,35 @@ test('parsePredecessorsInput and moveTaskBlock work cleanly', () => {
     moved.map((t) => t.id),
     ['t3', 't1', 't2']
   );
+});
+
+test('reorderTaskBlock moves subtrees, prevents self-nesting, and preserves valid WBS levels', () => {
+  const tasks = [
+    { id: 'p1', name: 'Phase 1', level: 0, type: 'task', collapsed: false },
+    { id: 'a', name: 'A', level: 1, type: 'task', collapsed: false },
+    { id: 'b', name: 'B', level: 1, type: 'task', collapsed: false },
+    { id: 'p2', name: 'Phase 2', level: 0, type: 'task', collapsed: false },
+    { id: 'c', name: 'C', level: 1, type: 'task', collapsed: false },
+    { id: 'g', name: 'Goal', level: 0, type: 'goal', collapsed: false },
+  ];
+
+  // Move 'b' before 'a'
+  const r1 = reorderTaskBlock(tasks, 'b', 'a', 'before');
+  assert.deepEqual(r1.map((t) => `${t.id}:${t.level}`), ['p1:0', 'b:1', 'a:1', 'p2:0', 'c:1', 'g:0']);
+
+  // Move entire Phase 2 subtree ('p2', 'c') before Phase 1 ('p1')
+  const r2 = reorderTaskBlock(tasks, 'p2', 'p1', 'before');
+  assert.deepEqual(r2.map((t) => `${t.id}:${t.level}`), ['p2:0', 'c:1', 'p1:0', 'a:1', 'b:1', 'g:0']);
+
+  // Cannot drop parent 'p1' into its own child 'a'
+  const rSelf = reorderTaskBlock(tasks, 'p1', 'a', 'before');
+  assert.deepEqual(rSelf.map((t) => t.id), tasks.map((t) => t.id));
+
+  // Dropping child 'c' (level 1) after goal 'g' (level 0) clamps level to 0 so goal does not become a parent
+  const rAfterGoal = reorderTaskBlock(tasks, 'c', 'g', 'after');
+  assert.deepEqual(rAfterGoal.map((t) => `${t.id}:${t.level}`), ['p1:0', 'a:1', 'b:1', 'p2:0', 'g:0', 'c:0']);
+
+  // Dropping child 'a' (level 1) before 'p1' (index 0) clamps level to 0
+  const rTop = reorderTaskBlock(tasks, 'a', 'p1', 'before');
+  assert.deepEqual(rTop.map((t) => `${t.id}:${t.level}`), ['a:0', 'p1:0', 'b:1', 'p2:0', 'c:1', 'g:0']);
 });
