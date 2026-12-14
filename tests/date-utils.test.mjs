@@ -5,6 +5,7 @@ import {
   applyLag,
   computeEndDateFromDuration,
   countWorkingDays,
+  formatQuarterLabel,
   parseDuration,
   parseHumanDate,
 } from '../js/date-utils.js';
@@ -51,4 +52,11 @@ test('parseHumanDate supports ISO, DD-MMM, and DD/MM/YYYY', () => {
   assert.equal(parseHumanDate('25-Dec-2026'), '2026-12-25');
   assert.equal(parseHumanDate('02-Mar', 2026), '2026-03-02');
   assert.equal(parseHumanDate('25/12/2026'), '2026-12-25');
+});
+
+test('formatQuarterLabel formats calendar and NZ financial quarters', () => {
+  assert.equal(formatQuarterLabel(2026, 4), "Q2 '26 / Q1 FY27");
+  assert.equal(formatQuarterLabel(2026, 7), "Q3 '26 / Q2 FY27");
+  assert.equal(formatQuarterLabel(2026, 12), "Q4 '26 / Q3 FY27");
+  assert.equal(formatQuarterLabel(2027, 1), "Q1 '27 / Q4 FY27");
 });

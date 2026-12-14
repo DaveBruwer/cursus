@@ -4,6 +4,7 @@ import {
   countWorkingDays,
   epochDaysToIso,
   formatMonthShortYear,
+  formatQuarterLabel,
   formatShortDate,
   getTodayIso,
   getWeekMonday,
@@ -197,7 +198,7 @@ export class GanttTimelineView {
       if (d <= endEpoch && (!curQ || curQ.key !== qKey)) {
         curQ = {
           key: qKey,
-          label: `Q${q} '${String(p.y).slice(-2)}`,
+          label: formatQuarterLabel(p.y, p.m),
           isCur: p.y === todayParts.y && q === todayQuarter,
         };
       }

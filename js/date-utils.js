@@ -240,6 +240,19 @@ export function formatMonthShortYear(year, month1Based) {
 }
 
 /**
+ * Format calendar quarter + New Zealand financial year quarter (Apr 1 - Mar 31):
+ * e.g. Jan-Mar 2027 -> "Q1 '27 / Q4 FY27".
+ */
+export function formatQuarterLabel(year, month1Based) {
+  const calQ = Math.floor((month1Based - 1) / 3) + 1;
+  const calYY = String(year).slice(-2);
+  const fyQ = calQ === 1 ? 4 : calQ - 1;
+  const fyYear = calQ === 1 ? year : year + 1;
+  const fyYY = String(fyYear).slice(-2);
+  return `Q${calQ} '${calYY} / Q${fyQ} FY${fyYY}`;
+}
+
+/**
  * Parse flexible human/Excel date strings into YYYY-MM-DD.
  * Supports: YYYY-MM-DD, DD-MMM, DD-MMM-YYYY, DD-MMM-YY, DD/MM/YYYY, YYYY/MM/DD.
  */
