@@ -206,6 +206,7 @@ export class ProjectStore {
     this.selectedIds.clear();
     this.primarySelectedId = this.state.tasks[0]?.id || null;
     if (this.primarySelectedId) this.selectedIds.add(this.primarySelectedId);
+    this.activeCell = { taskId: this.primarySelectedId, colId: this.primarySelectedId ? 'name' : null };
     this.notify('project-loaded');
   }
 
@@ -351,6 +352,8 @@ export class ProjectStore {
     });
 
     this.setSelection([newId], newId);
+    this.activeCell = { taskId: newId, colId: 'name' };
+    this.notify('active-cell');
     return newId;
   }
 
@@ -411,6 +414,8 @@ export class ProjectStore {
     });
     const first = this.state.tasks[0]?.id || null;
     this.setSelection(first ? [first] : [], first);
+    this.activeCell = { taskId: first, colId: first ? 'name' : null };
+    this.notify('active-cell');
   }
 
   indentSelected() {

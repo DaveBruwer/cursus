@@ -459,6 +459,11 @@ export class TaskTableView {
 
   beginEditCell(taskId, colId, initialTypedChar = null) {
     if (!this.isCellEditable(taskId, colId)) return;
+    this.store.activeCell = { taskId, colId };
+    if (!this.store.selectedIds.has(taskId)) {
+      this.store.selectedIds = new Set([taskId]);
+      this.store.primarySelectedId = taskId;
+    }
     this.editingCell = { taskId, colId, initialTypedChar };
     this.renderBody();
   }
@@ -469,12 +474,15 @@ export class TaskTableView {
       sel.className = 'cell-inline-select';
       sel.innerHTML = '<option value="task">Task</option><option value="milestone">Milestone</option><option value="goal">Goal</option>';
       sel.value = task.type || 'task';
-      const commit = () => {
+      let committed = false;
+      const commit = (afterAction = null) => {
+        if (committed) return;
+        committed = true;
         const nextType = sel.value;
         this.editingCell = null;
-        this.store.commitMutation((draft) => {
+        const res = this.store.commitMutation((draft) => {
           const t = draft.tasks.find((item) => item.id === task.id);
-          if (!t) return false;
+          if (!t || t.type === nextType) return false;
           t.type = nextType;
           if (nextType !== 'task') {
             t.duration = { value: 0, unit: 'd' };
@@ -482,13 +490,32 @@ export class TaskTableView {
             t.duration = { value: 5, unit: 'd' };
           }
         });
+        if (!res.changed) this.renderBody();
+        if (afterAction) afterAction();
       };
-      sel.addEventListener('change', commit);
-      sel.addEventListener('blur', () => {
-        if (this.editingCell) commit();
-      });
+      sel.addEventListener('change', () => commit());
+      sel.addEventListener('blur', () => commit());
       sel.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          e.stopPropagation();
+          commit(() => this.moveActiveCell(0, e.shiftKey ? -1 : 1));
+        } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          commit(() => this.addTaskAndFocus(true));
+        } else if (e.shiftKey && e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          commit(() => this.addTaskAndFocus(false));
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          commit(() => this.moveToNextRowName());
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          committed = true;
           this.editingCell = null;
           this.renderBody();
         }
@@ -520,7 +547,7 @@ export class TaskTableView {
       picker.title = 'Pick date';
 
       let committed = false;
-      const commit = (rawVal, moveDown = false) => {
+      const commit = (rawVal, afterAction = null) => {
         if (committed) return;
         committed = true;
         this.editingCell = null;
@@ -530,20 +557,32 @@ export class TaskTableView {
           this.renderBody();
           return;
         }
-        this.applyCellValue(task.id, col.id, parsed);
-        if (moveDown) this.moveActiveCell(1, 0);
+        const changed = this.applyCellValue(task.id, col.id, parsed);
+        if (!changed) this.renderBody();
+        if (afterAction) afterAction();
       };
 
-      picker.addEventListener('change', () => commit(picker.value, false));
+      picker.addEventListener('change', () => commit(picker.value));
       input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Enter') {
           e.preventDefault();
-          commit(input.value, true);
+          e.stopPropagation();
+          commit(input.value, () => this.addTaskAndFocus(true));
+        } else if (e.shiftKey && e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          commit(input.value, () => this.addTaskAndFocus(false));
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          commit(input.value, () => this.moveToNextRowName());
         } else if (e.key === 'Tab') {
           e.preventDefault();
-          commit(input.value, false);
-          this.moveActiveCell(0, e.shiftKey ? -1 : 1);
+          e.stopPropagation();
+          commit(input.value, () => this.moveActiveCell(0, e.shiftKey ? -1 : 1));
         } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
           committed = true;
           this.editingCell = null;
           this.renderBody();
@@ -552,7 +591,7 @@ export class TaskTableView {
       input.addEventListener('blur', () => {
         setTimeout(() => {
           if (!committed && document.activeElement !== picker) {
-            commit(input.value, false);
+            commit(input.value);
           }
         }, 120);
       });
@@ -583,31 +622,42 @@ export class TaskTableView {
     input.value = this.editingCell?.initialTypedChar ?? initialVal;
 
     let committed = false;
-    const commit = (moveDeltaRow = 0, moveDeltaCol = 0) => {
+    const commit = (afterAction = null) => {
       if (committed) return;
       committed = true;
       const val = input.value;
       this.editingCell = null;
-      this.applyCellValue(task.id, col.id, val);
-      if (moveDeltaRow !== 0 || moveDeltaCol !== 0) {
-        this.moveActiveCell(moveDeltaRow, moveDeltaCol);
-      }
+      const changed = this.applyCellValue(task.id, col.id, val);
+      if (!changed) this.renderBody();
+      if (afterAction) afterAction();
     };
 
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Enter') {
         e.preventDefault();
-        commit(1, 0);
+        e.stopPropagation();
+        commit(() => this.addTaskAndFocus(true));
+      } else if (e.shiftKey && e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        commit(() => this.addTaskAndFocus(false));
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        commit(() => this.moveToNextRowName());
       } else if (e.key === 'Tab') {
         e.preventDefault();
-        commit(0, e.shiftKey ? -1 : 1);
+        e.stopPropagation();
+        commit(() => this.moveActiveCell(0, e.shiftKey ? -1 : 1));
       } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
         committed = true;
         this.editingCell = null;
         this.renderBody();
       }
     });
-    input.addEventListener('blur', () => commit(0, 0));
+    input.addEventListener('blur', () => commit());
 
     td.appendChild(input);
     requestAnimationFrame(() => {
@@ -694,13 +744,17 @@ export class TaskTableView {
     if (res.cycles?.length) {
       showToast('Circular dependency prevented.', 'error');
     }
+    return Boolean(res.changed);
   }
 
   handleKeyDown(e) {
     if (document.querySelector('dialog[open]')) return;
     if (document.getElementById('view-plan')?.classList.contains('hidden')) return;
-    const tag = document.activeElement?.tagName;
+    if (e.target instanceof HTMLElement && e.target.closest('.cell-inline-input, .cell-inline-select')) return;
+    const activeEl = document.activeElement;
+    const tag = activeEl?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (activeEl instanceof HTMLElement && tag !== 'BODY' && !activeEl.closest('#task-table')) return;
     if (this.editingCell) return;
 
     const { taskId, colId } = this.store.activeCell;
@@ -718,7 +772,16 @@ export class TaskTableView {
     } else if (e.key === 'ArrowLeft' || (e.key === 'Tab' && e.shiftKey)) {
       e.preventDefault();
       this.moveActiveCell(0, -1);
-    } else if (e.key === 'Enter' || e.key === 'F2') {
+    } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Enter') {
+      e.preventDefault();
+      this.addTaskAndFocus(true);
+    } else if (e.shiftKey && e.key === 'Enter') {
+      e.preventDefault();
+      this.addTaskAndFocus(false);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      this.moveToNextRowName();
+    } else if (e.key === 'F2') {
       e.preventDefault();
       this.beginEditCell(taskId, colId);
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
@@ -740,6 +803,27 @@ export class TaskTableView {
     } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
       this.beginEditCell(taskId, colId, e.key);
     }
+  }
+
+  moveToNextRowName() {
+    const tasks = this.store.state.tasks;
+    const visibleIds = getVisibleTaskIndices(tasks).map((i) => tasks[i].id);
+    const curR = visibleIds.indexOf(this.store.activeCell.taskId);
+    if (curR === -1) return;
+    const nextR = Math.min(visibleIds.length - 1, curR + 1);
+    const nextTaskId = visibleIds[nextR];
+    this.store.setActiveCell(nextTaskId, 'name');
+    const targetCell = this.tbody.querySelector(`td[data-task-id="${nextTaskId}"][data-col-id="name"]`);
+    targetCell?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  addTaskAndFocus(asSubtask = false) {
+    const newId = this.store.addTask({ asSubtask });
+    if (!newId) return;
+    this.store.setActiveCell(newId, 'name');
+    this.beginEditCell(newId, 'name');
+    const targetCell = this.tbody.querySelector(`td[data-task-id="${newId}"][data-col-id="name"]`);
+    targetCell?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   getRawCellValue(task, colId) {

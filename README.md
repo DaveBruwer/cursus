@@ -41,8 +41,10 @@ Host **only the static application code** on GitHub Pages so you can open Cursus
 
 ## Keyboard Shortcuts
 
-- **Navigate grid**: Arrow keys (`↑`, `↓`, `←`, `→`), `Tab` / `Shift+Tab`
-- **Edit cell**: `Enter`, `F2`, or start typing; `Esc` cancels
+- **Navigate grid**: Arrow keys (`↑`, `↓`, `←`, `→`), `Tab` / `Shift+Tab` (moves one cell right/left)
+- **Next row at Task name**: `Enter` (commits edit and moves to the next row's `Task` column)
+- **Add Task / Sub-Task**: `Shift+Enter` (add task below), `Ctrl+Shift+Enter` (add sub-task below)
+- **Edit cell**: `F2`, double-click, or start typing; `Esc` cancels
 - **Copy / Paste cell**: `Ctrl+C` / `Ctrl+V` (or `Cmd` on macOS)
 - **Undo / Redo**: `Ctrl+Z` / `Ctrl+Y` (or `Ctrl+Shift+Z`)
 - **Indent / Outdent**: `Alt+Shift+→` / `Alt+Shift+←`
