@@ -1,0 +1,11 @@
+# Prevent accidental commits of project or work JSON data
+*.json
+projects/
+data/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

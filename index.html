@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#23262b" />
+  <title>Cursus — Project Gantt &amp; Resource Planner</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="2" width="20" height="20" rx="4" stroke="currentColor" stroke-width="1.8" />
+            <rect x="5.5" y="6.5" width="8" height="2.4" rx="1" fill="currentColor" />
+            <rect x="7.5" y="10.8" width="10" height="2.4" rx="1" fill="currentColor" />
+            <rect x="10.5" y="15.1" width="7.5" height="2.4" rx="1" fill="currentColor" />
+          </svg>
+        </div>
+        <span class="brand-name">Cursus</span>
+        <span class="header-sep">/</span>
+        <input
+          id="project-title-input"
+          class="project-title-input"
+          type="text"
+          value="Cursus MVP Launch"
+          aria-label="Project title"
+          spellcheck="false"
+        />
+      </div>
+
+      <div class="header-center">
+        <button id="file-status-pill" class="file-status-pill" type="button" title="Click to save or bind a project file">
+          <span id="save-status-dot" class="status-dot status-saved"></span>
+          <span id="active-file-name" class="file-name">tasks.json (draft)</span>
+        </button>
+        <span id="save-status-text" class="save-status-text">Ready</span>
+      </div>
+
+      <nav class="header-tabs" role="tablist" aria-label="Workspace Views">
+        <button class="nav-tab active" data-view="plan" role="tab" aria-selected="true" type="button">Plan</button>
+        <button class="nav-tab" data-view="resources" role="tab" aria-selected="false" type="button">Resource Plan</button>
+        <button class="nav-tab" data-view="holidays" role="tab" aria-selected="false" type="button">Holidays</button>
+      </nav>
+    </header>
+
+    <!-- Plan Controls Toolbar -->
+    <div id="plan-toolbar-wrap" class="toolbar-wrap">
+      <div class="toolbar-caption">GANTT CONTROLS</div>
+      <div class="toolbar-row" role="toolbar" aria-label="Gantt controls">
+        <div class="toolbar-group">
+          <div class="dropdown-wrap">
+            <button id="btn-file-menu" class="btn btn-primary" type="button" aria-haspopup="true" aria-expanded="false">
+              File <span class="caret">▾</span>
+            </button>
+            <div id="file-dropdown" class="dropdown-menu hidden" role="menu">
+              <button class="dropdown-item" data-action="new-project" role="menuitem" type="button">New Project</button>
+              <button class="dropdown-item" data-action="open-project" role="menuitem" type="button">Open Project (.json)…</button>
+              <button class="dropdown-item" data-action="save-as" role="menuitem" type="button">Save As (.json)…</button>
+              <div class="dropdown-sep"></div>
+              <button class="dropdown-item" data-action="export-json" role="menuitem" type="button">Download JSON Copy</button>
+              <button class="dropdown-item" data-action="load-sample" role="menuitem" type="button">Load Sample Project</button>
+            </div>
+          </div>
+
+          <button id="btn-add-task" class="btn btn-tool" type="button" title="Add Task below selection">
+            <span class="ico">+</span> Add Task
+          </button>
+          <button id="btn-add-multiple" class="btn btn-tool" type="button" title="Add multiple tasks">
+            <span class="ico">⊞</span> Add Multiple
+          </button>
+          <button id="btn-delete-tasks" class="btn btn-tool" type="button" title="Delete selected task(s)">
+            <span class="ico">×</span> Delete Tasks
+          </button>
+
+          <div class="toolbar-divider"></div>
+
+          <button id="btn-move-up" class="btn btn-tool" type="button" title="Move Up">
+            <span class="ico">↑</span> Move Up
+          </button>
+          <button id="btn-move-down" class="btn btn-tool" type="button" title="Move Down">
+            <span class="ico">↓</span> Move Down
+          </button>
+          <button id="btn-indent" class="btn btn-tool" type="button" title="Indent (Alt+Shift+Right)">
+            <span class="ico">⇥</span> Indent
+          </button>
+          <button id="btn-outdent" class="btn btn-tool" type="button" title="Outdent (Alt+Shift+Left)">
+            <span class="ico">⇤</span> Outdent
+          </button>
+
+          <div class="toolbar-divider"></div>
+
+          <button id="btn-expand-all" class="btn btn-tool" type="button" title="Expand All Phases">
+            <span class="ico">↕</span> Expand All
+          </button>
+          <button id="btn-collapse-all" class="btn btn-tool" type="button" title="Collapse All Phases">
+            <span class="ico">⇕</span> Collapse All
+          </button>
+
+          <div class="toolbar-divider"></div>
+
+          <button id="btn-toggle-deps" class="btn btn-tool btn-toggle active" type="button" aria-pressed="true" title="Show/Hide Dependency Lines">
+            <span class="ico">⟿</span> Dependency Lines
+          </button>
+          <button id="btn-toggle-critical" class="btn btn-tool btn-toggle" type="button" aria-pressed="false" title="Highlight Critical Driving Path to selected task">
+            <span class="ico">⑂</span> Critical Path
+          </button>
+          <button id="btn-audit-dates" class="btn btn-tool" type="button" title="Check and recalculate all task dates &amp; dependencies">
+            <span class="ico">☑</span> Audit Dates
+          </button>
+
+          <div class="toolbar-divider"></div>
+
+          <button id="btn-undo" class="btn btn-tool" type="button" title="Undo (Ctrl+Z)">
+            <span class="ico">↶</span> Undo
+          </button>
+          <button id="btn-redo" class="btn btn-tool" type="button" title="Redo (Ctrl+Y)">
+            <span class="ico">↷</span> Redo
+          </button>
+        </div>
+
+        <div class="toolbar-group toolbar-right">
+          <button id="btn-jump-today" class="btn btn-outline" type="button">Jump to Today</button>
+          <button id="btn-fit-project" class="btn btn-outline" type="button">Fit Project</button>
+          <button id="btn-zoom-out" class="btn btn-outline" type="button">Zoom -</button>
+          <button id="btn-zoom-in" class="btn btn-outline" type="button">Zoom +</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main View Container -->
+    <main class="workspace">
+      <!-- VIEW 1: PLAN (Split Task Table + Gantt Timeline) -->
+      <section id="view-plan" class="view-pane active" aria-label="Project Plan">
+        <div id="split-container" class="split-container">
+          <div id="table-pane" class="table-pane">
+            <div id="table-scroll" class="table-scroll">
+              <table id="task-table" class="task-table" role="grid" aria-label="Task schedule table">
+                <thead id="task-table-head"></thead>
+                <tbody id="task-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="split-resizer" class="split-resizer" role="separator" aria-orientation="vertical" aria-label="Resize task table and timeline" tabindex="0"></div>
+
+          <div id="gantt-pane" class="gantt-pane">
+            <div id="gantt-scroll" class="gantt-scroll">
+              <div id="gantt-canvas" class="gantt-canvas">
+                <div id="gantt-header" class="gantt-header"></div>
+                <div id="gantt-body" class="gantt-body">
+                  <div id="gantt-grid-bg" class="gantt-grid-bg"></div>
+                  <div id="gantt-today-line" class="gantt-today-line" aria-hidden="true">
+                    <span class="today-pill">Today</span>
+                  </div>
+                  <svg id="gantt-deps-svg" class="gantt-deps-svg" aria-hidden="true"></svg>
+                  <div id="gantt-rows" class="gantt-rows"></div>
+                  <div id="gantt-drag-tooltip" class="gantt-drag-tooltip hidden"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: RESOURCE PLAN -->
+      <section id="view-resources" class="view-pane hidden" aria-label="Resource Plan">
+        <div class="subview-container">
+          <div class="subview-header">
+            <div>
+              <h2>Resource Plan</h2>
+              <p class="subview-subtitle">Weekly FTE demand across Product (Prod), Process (Proc), Operations (Ops), Clinical (Cln), and Marketing (Mrk).</p>
+            </div>
+            <div class="resource-controls">
+              <label class="mode-switch">
+                <span>Calculation:</span>
+                <select id="resource-calc-mode" class="select-compact">
+                  <option value="prorated">Prorated Weekly FTE</option>
+                  <option value="concurrent">Peak Concurrent FTE</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div id="resource-kpis" class="kpi-grid"></div>
+
+          <div class="card resource-chart-card">
+            <div class="card-header-row">
+              <h3>Weekly Resource Demand</h3>
+              <div id="discipline-legend" class="discipline-legend"></div>
+            </div>
+            <div id="resource-chart-wrap" class="resource-chart-wrap">
+              <svg id="resource-chart-svg" class="resource-chart-svg"></svg>
+              <div id="resource-chart-tooltip" class="chart-tooltip hidden"></div>
+            </div>
+          </div>
+
+          <div class="resource-bottom-grid">
+            <div class="card resource-matrix-card">
+              <div class="card-header-row">
+                <h3>Weekly Resource Totals (FTE)</h3>
+                <span class="muted-hint">Click any week column to inspect contributing tasks</span>
+              </div>
+              <div id="resource-table-wrap" class="resource-table-wrap"></div>
+            </div>
+
+            <div class="card resource-contributors-card">
+              <div class="card-header-row">
+                <h3 id="contributors-heading">Contributing Tasks</h3>
+                <button id="btn-jump-peak-week" class="btn btn-outline btn-sm" type="button">Focus Peak Week</button>
+              </div>
+              <div id="contributors-list" class="contributors-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: HOLIDAYS -->
+      <section id="view-holidays" class="view-pane hidden" aria-label="Public Holidays">
+        <div class="subview-container">
+          <div class="subview-header">
+            <div>
+              <h2>Public Holidays &amp; Working Calendar</h2>
+              <p class="subview-subtitle">Weekends (Sat/Sun) and listed holidays are excluded from working-day duration and dependency scheduling.</p>
+            </div>
+            <div class="holiday-header-actions">
+              <button id="btn-open-paste-holidays" class="btn btn-primary" type="button">Paste from Excel…</button>
+            </div>
+          </div>
+
+          <div class="card holiday-add-card">
+            <form id="holiday-add-form" class="holiday-add-form">
+              <label class="field-group">
+                <span>Date Picker</span>
+                <input id="holiday-date-picker" type="date" />
+              </label>
+              <label class="field-group">
+                <span>Or Enter Date</span>
+                <input id="holiday-date-text" type="text" placeholder="e.g. 25-Dec-2026 or 2026-12-25" />
+              </label>
+              <label class="field-group field-grow">
+                <span>Holiday Name</span>
+                <input id="holiday-name-input" type="text" placeholder="e.g. Christmas Day" required />
+              </label>
+              <button class="btn btn-primary" type="submit">+ Add Holiday</button>
+            </form>
+          </div>
+
+          <div class="card holiday-list-card">
+            <div class="card-header-row">
+              <h3>Configured Holidays (<span id="holiday-count">0</span>)</h3>
+              <button id="btn-clear-past-holidays" class="btn btn-outline btn-sm" type="button">Clear All Holidays</button>
+            </div>
+            <div id="holiday-table-wrap" class="holiday-table-wrap"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Hidden file input fallback for browsers without File System Access API -->
+  <input id="fallback-file-input" type="file" accept=".json,application/json" class="hidden" />
+
+  <!-- Floating Excel-style Colour Palette Popover -->
+  <div id="color-palette-popover" class="popover-panel hidden" role="dialog" aria-label="Task Colour Palette"></div>
+
+  <!-- Floating Right-Click Context Menu -->
+  <div id="task-context-menu" class="context-menu hidden" role="menu"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Modal: Searchable Predecessor Picker -->
+  <dialog id="modal-predecessors" class="cursus-dialog">
+    <form method="dialog" class="dialog-shell" id="pred-modal-form">
+      <div class="dialog-header">
+        <div>
+          <h3>Edit Predecessors</h3>
+          <p id="pred-modal-subtitle" class="dialog-subtitle"></p>
+        </div>
+        <button type="button" class="dialog-close" data-close-dialog="modal-predecessors" aria-label="Close">×</button>
+      </div>
+      <div class="dialog-body">
+        <div class="pred-search-row">
+          <input id="pred-search-input" type="search" placeholder="Search tasks by number or name…" autocomplete="off" />
+        </div>
+        <div id="pred-selected-list" class="pred-selected-list"></div>
+        <div class="pred-candidates-label">Available Tasks</div>
+        <div id="pred-candidates-list" class="pred-candidates-list"></div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-outline" data-close-dialog="modal-predecessors">Cancel</button>
+        <button type="button" id="btn-save-preds" class="btn btn-primary">Apply Predecessors</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Add Multiple Tasks -->
+  <dialog id="modal-add-multiple" class="cursus-dialog">
+    <form method="dialog" class="dialog-shell" id="add-multiple-form">
+      <div class="dialog-header">
+        <div>
+          <h3>Add Multiple Tasks</h3>
+          <p class="dialog-subtitle">Enter one task name per line, or generate numbered tasks.</p>
+        </div>
+        <button type="button" class="dialog-close" data-close-dialog="modal-add-multiple" aria-label="Close">×</button>
+      </div>
+      <div class="dialog-body">
+        <div class="multi-options-row">
+          <label class="field-group">
+            <span>Task Type</span>
+            <select id="multi-task-type">
+              <option value="task">Task</option>
+              <option value="milestone">Milestone</option>
+              <option value="goal">Goal</option>
+            </select>
+          </label>
+          <label class="field-group">
+            <span>Default Duration</span>
+            <input id="multi-task-dur" type="text" value="5" />
+          </label>
+          <label class="field-group">
+            <span>Or Quick Count</span>
+            <input id="multi-task-count" type="number" min="1" max="50" placeholder="e.g. 5" />
+          </label>
+        </div>
+        <label class="field-group">
+          <span>Task Names (one per line)</span>
+          <textarea id="multi-task-names" rows="7" placeholder="Design specification&#10;Prototype build&#10;Verification testing"></textarea>
+        </label>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-outline" data-close-dialog="modal-add-multiple">Cancel</button>
+        <button type="button" id="btn-confirm-add-multiple" class="btn btn-primary">Add Tasks</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Paste Holidays from Excel -->
+  <dialog id="modal-paste-holidays" class="cursus-dialog">
+    <form method="dialog" class="dialog-shell">
+      <div class="dialog-header">
+        <div>
+          <h3>Paste Holidays from Excel</h3>
+          <p class="dialog-subtitle">Paste rows copied from Excel (e.g. <code>2026-12-25[TAB]Christmas Day</code> or dates only).</p>
+        </div>
+        <button type="button" class="dialog-close" data-close-dialog="modal-paste-holidays" aria-label="Close">×</button>
+      </div>
+      <div class="dialog-body">
+        <textarea id="paste-holidays-textarea" rows="7" placeholder="25-Dec-2026&#9;Christmas Day&#10;26-Dec-2026&#9;Boxing Day&#10;01-Jan-2027&#9;New Year's Day"></textarea>
+        <div id="paste-holidays-preview" class="paste-preview"></div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-outline" data-close-dialog="modal-paste-holidays">Cancel</button>
+        <button type="button" id="btn-apply-pasted-holidays" class="btn btn-primary">Import Holidays</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Audit Dates Summary -->
+  <dialog id="modal-audit" class="cursus-dialog">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <div>
+          <h3>Audit Dates Report</h3>
+          <p class="dialog-subtitle">Schedule verification across working days, holidays, and dependencies.</p>
+        </div>
+        <button type="button" class="dialog-close" data-close-dialog="modal-audit" aria-label="Close">×</button>
+      </div>
+      <div id="audit-modal-body" class="dialog-body"></div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-primary" data-close-dialog="modal-audit">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
