@@ -28,6 +28,7 @@ export class GanttTimelineView {
     this.headerEl = document.getElementById('gantt-header');
     this.bodyEl = document.getElementById('gantt-body');
     this.gridBgEl = document.getElementById('gantt-grid-bg');
+    this.goalLinesEl = document.getElementById('gantt-goal-lines');
     this.todayLineEl = document.getElementById('gantt-today-line');
     this.depsSvgEl = document.getElementById('gantt-deps-svg');
     this.rowsEl = document.getElementById('gantt-rows');
@@ -287,6 +288,7 @@ export class GanttTimelineView {
     const tasks = this.store.state.tasks;
     const pxPerDay = this.getPxPerDay();
     this.rowsEl.innerHTML = '';
+    if (this.goalLinesEl) this.goalLinesEl.innerHTML = '';
 
     visibleIndices.forEach((taskIdx) => {
       const task = tasks[taskIdx];
@@ -329,11 +331,21 @@ export class GanttTimelineView {
         rowEl.appendChild(wrap);
       } else if (task.type === 'goal') {
         const centerX = this.isoToX(task.start) + pxPerDay * 0.5;
-        // Vertical deadline marker across the row/timeline
+        const goalColor = task.color || '#16181b';
+        // Vertical deadline marker across the timeline with floating goal name pill at top
         const deadlineLine = document.createElement('div');
         deadlineLine.className = 'gantt-goal-deadline-line';
         deadlineLine.style.left = `${centerX}px`;
-        this.gridBgEl.appendChild(deadlineLine);
+        deadlineLine.style.borderLeftColor = goalColor;
+
+        const topPill = document.createElement('span');
+        topPill.className = 'goal-top-pill';
+        topPill.style.backgroundColor = goalColor;
+        topPill.style.color = getContrastTextColor(goalColor);
+        topPill.textContent = `⚑ ${task.name}`;
+        topPill.title = `${task.name} (${formatShortDate(task.end)})`;
+        deadlineLine.appendChild(topPill);
+        (this.goalLinesEl || this.gridBgEl).appendChild(deadlineLine);
 
         const wrap = document.createElement('div');
         wrap.className = 'gantt-goal-wrap';
@@ -342,13 +354,14 @@ export class GanttTimelineView {
 
         const marker = document.createElement('div');
         marker.className = 'gantt-goal-marker';
-        marker.style.backgroundColor = task.color || '#16181b';
+        marker.style.backgroundColor = goalColor;
         marker.textContent = '⚑';
+        marker.title = `${task.name} (${formatShortDate(task.end)})`;
         marker.addEventListener('mousedown', (e) => this.startBarDrag(e, task, 'move', wrap));
 
         const label = document.createElement('span');
         label.className = 'gantt-goal-label';
-        label.textContent = `${task.name} (${formatShortDate(task.end)})`;
+        label.textContent = formatShortDate(task.end);
 
         wrap.append(marker, label, this.createPort(task, 'left'), this.createPort(task, 'right'));
         rowEl.appendChild(wrap);
@@ -438,7 +451,7 @@ export class GanttTimelineView {
 
     const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
     const markers = [
-      { id: 'arrow-default', color: '#858c96' },
+      { id: 'arrow-default', color: '#464b55' },
       { id: 'arrow-in', color: '#2563eb' },
       { id: 'arrow-out', color: '#d97706' },
       { id: 'arrow-critical', color: '#dc2626' },
@@ -449,8 +462,8 @@ export class GanttTimelineView {
       marker.setAttribute('viewBox', '0 0 10 10');
       marker.setAttribute('refX', '8');
       marker.setAttribute('refY', '5');
-      marker.setAttribute('markerWidth', '6');
-      marker.setAttribute('markerHeight', '6');
+      marker.setAttribute('markerWidth', '6.5');
+      marker.setAttribute('markerHeight', '6.5');
       marker.setAttribute('orient', 'auto-start-reverse');
       const poly = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       poly.setAttribute('d', 'M 0 1.5 L 8.5 5 L 0 8.5 z');
