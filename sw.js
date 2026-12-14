@@ -1,10 +1,17 @@
-const CACHE_NAME = 'cursus-app-shell-v1';
+const CACHE_NAME = 'cursus-app-shell-v2';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './manifest.webmanifest',
-  './icon.svg',
+  './favicon.ico',
+  './assets/favicon-16x16.png',
+  './assets/favicon-32x32.png',
+  './assets/favicon-48x48.png',
+  './assets/apple-touch-icon.png',
+  './assets/icon-192x192.png',
+  './assets/icon-256x256.png',
+  './assets/icon-512x512.png',
   './js/app.js',
   './js/date-utils.js',
   './js/file-storage.js',

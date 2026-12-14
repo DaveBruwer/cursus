@@ -83,6 +83,14 @@ html, body {
   color: var(--charcoal-900);
 }
 
+.brand-logo {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  object-fit: contain;
+}
+
 .brand-name {
   font-weight: 700;
   font-size: 14px;

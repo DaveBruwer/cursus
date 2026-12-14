@@ -34,8 +34,9 @@ jobs:
 
       - name: Stage static app artifacts
         run: |
-          mkdir -p _site/js
-          cp index.html styles.css sw.js manifest.webmanifest icon.svg .nojekyll _site/
+          mkdir -p _site/js _site/assets
+          cp index.html styles.css sw.js manifest.webmanifest favicon.ico .nojekyll _site/
+          cp assets/* _site/assets/
           cp js/*.js _site/js/
 
       - name: Setup Pages

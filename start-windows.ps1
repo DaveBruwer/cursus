@@ -12,6 +12,7 @@ $MimeTypes = @{
   ".webmanifest" = "application/manifest+json; charset=utf-8"
   ".json"        = "application/json; charset=utf-8"
   ".png"         = "image/png"
+  ".ico"         = "image/x-icon"
 }
 
 $Listener = New-Object System.Net.HttpListener
